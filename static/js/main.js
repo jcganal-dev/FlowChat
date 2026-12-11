@@ -245,11 +245,6 @@ window.addEventListener('contextmenu', (e) => {
         document.getElementById('menu-ungroup').style.display = 'block';
         document.getElementById('menu-focus-mode').style.display = 'block';
 
-        // if (getChildNodeIds(nodeData).length > 0 || nodeData.aiText.trim() != '' || nodeData.type != 'chat') {
-        //     document.getElementById('menu-focus-mode').style.display = 'none';
-        // } else {
-        // }
-
         const summarizeMenu = document.getElementById('menu-summarize');
         const summarizeSelectedMenu = document.getElementById('menu-summarize-selected');
         const deleteSelectedMenu = document.getElementById('menu-delete-selected');

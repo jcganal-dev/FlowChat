@@ -241,65 +241,65 @@ function getIconpath(filepath) {
     
     switch (extension) {
         case 'js':
-            return '/static/icons/js.svg';
+            return '/static/icons/files/js.svg';
         case 'html':
-            return '/static/icons/html.svg';
+            return '/static/icons/files/html.svg';
         case 'css':
-            return '/static/icons/css.svg';
+            return '/static/icons/files/css.svg';
         case 'py':
-            return '/static/icons/py.svg';
+            return '/static/icons/files/py.svg';
         case 'svg':
-            return '/static/icons/svg.svg';
+            return '/static/icons/files/svg.svg';
         case 'json':
-            return '/static/icons/json.svg';
+            return '/static/icons/files/json.svg';
         case 'bat':
-            return '/static/icons/bat.svg';
+            return '/static/icons/files/bat.svg';
         case 'log':
-            return '/static/icons/log.svg';
+            return '/static/icons/files/log.svg';
         case 'md':
-            return '/static/icons/md.svg';
+            return '/static/icons/files/md.svg';
         case 'txt':
-            return '/static/icons/txt.svg';
+            return '/static/icons/files/txt.svg';
         case 'cfg':
-            return '/static/icons/txt.svg';
+            return '/static/icons/files/txt.svg';
         case 'env':
-            return '/static/icons/env.svg';
+            return '/static/icons/files/env.svg';
         case 'dll':
-            return '/static/icons/dll.svg';
+            return '/static/icons/files/dll.svg';
         case 'ps1':
-            return '/static/icons/ps1.svg';
+            return '/static/icons/files/ps1.svg';
         case 'pyc':
-            return '/static/icons/pyc.svg';
+            return '/static/icons/files/pyc.svg';
         case 'onnx':
-            return '/static/icons/onnx.svg';
+            return '/static/icons/files/onnx.svg';
         case 'exe':
-            return '/static/icons/exe.svg';
+            return '/static/icons/files/exe.svg';
         case 'safetensors':
-            return '/static/icons/safetensors.svg';
+            return '/static/icons/files/safetensors.svg';
         case 'jinja':
-            return '/static/icons/jinja.svg';
+            return '/static/icons/files/jinja.svg';
         case 'npy':
-            return '/static/icons/npy.svg';
+            return '/static/icons/files/npy.svg';
         case 'wav':
-            return '/static/icons/music.svg';
+            return '/static/icons/files/music.svg';
         case 'mp3':
-            return '/static/icons/music.svg';
+            return '/static/icons/files/music.svg';
         case 'png':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'jpg':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'jpeg':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'gif':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'webp':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'webp':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         case 'ico':
-            return '/static/icons/image.svg';
+            return '/static/icons/files/image.svg';
         default:
-            return '/static/icons/file.svg';
+            return '/static/icons/files/file.svg';
     }
 }
 
