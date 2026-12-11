@@ -196,13 +196,13 @@ contextMenu.innerHTML = `
     <div class="context-item" id="menu-focus-mode"><img src="/static/icons/focus.svg" class="file-icon"> Enter Focus Mode</div>
     <div class="context-item" id="menu-toggle-node"></div>
     <div class="context-item" id="menu-summarize"><img src="/static/icons/bulb.svg" class="file-icon"> Summarize Node</div>
-    <div class="context-item" id="menu-summarize-selected"><img src="/static/icons/bulb.svg" class="file-icon"> Summarize Selected Nodes</div>
+    <div class="context-item" id="menu-summarize-selected"><img src="/static/icons/bulb-on.svg" class="file-icon"> Summarize Selected Nodes</div>
     <div class="context-item" id="menu-expand-selected"><img src="/static/icons/expand.svg" class="file-icon"> Expand Selected Nodes</div>
     <div class="context-item" id="menu-collapse-selected"><img src="/static/icons/collapse.svg" class="file-icon"> Collapse Selected Nodes</div>
     <div class="context-item" id="menu-group"><img src="/static/icons/group.svg" class="file-icon"> Group Selected Nodes</div>
     <div class="context-item" id="menu-ungroup"><img src="/static/icons/ungroup.svg" class="file-icon"> Ungroup Node</div>
-    <div class="context-item" id="menu-delete-node"><img src="/static/icons/trash.svg" class="file-icon"> Delete Node</div>
-    <div class="context-item" id="menu-delete-selected"><img src="/static/icons/trash.svg" class="file-icon"> Delete Selected Nodes</div>
+    <div class="context-item danger-btn" id="menu-delete-node"><img src="/static/icons/bin.svg" class="file-icon"> Delete Node</div>
+    <div class="context-item danger-btn" id="menu-delete-selected"><img src="/static/icons/bin.svg" class="file-icon"> Delete Selected Nodes</div>
 `;
 document.body.appendChild(contextMenu);
 
@@ -567,7 +567,7 @@ function copyCodeText(code) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
-        ta.style.opacity = '0';
+        // ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
         try { document.execCommand('copy'); } catch (e) { }

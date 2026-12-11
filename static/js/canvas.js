@@ -1006,7 +1006,7 @@ function autoLayout(preserveRoots = true, targetNodeId = null) {
 
             el.style.zIndex = '10';
             el.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
-            el.style.opacity = '1';
+            // el.style.opacity = '1';
             el.style.pointerEvents = 'auto';
             el.style.transform = `translate(${nodeData.x}px, ${nodeData.y}px)`;
             setTimeout(() => el.style.transition = 'none', 400);

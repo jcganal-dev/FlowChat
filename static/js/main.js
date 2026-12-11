@@ -219,18 +219,18 @@ window.addEventListener('contextmenu', (e) => {
         const sameLineage = (typeof areNodesInSameLineage === 'function') ? areNodesInSameLineage(selectedNodes) : true;
 
         if (selectedNodes.size > 1 && !allSameGroup && sameLineage) {
-            groupItem.style.opacity = '1';
+            // groupItem.style.opacity = '1';
             groupItem.style.pointerEvents = 'auto';
         } else {
-            groupItem.style.opacity = '0.4';
+            // groupItem.style.opacity = '0.4';
             groupItem.style.pointerEvents = 'none';
         }
 
         if (nodeData && nodeData.groupId) {
-            ungroupItem.style.opacity = '1';
+            // ungroupItem.style.opacity = '1';
             ungroupItem.style.pointerEvents = 'auto';
         } else {
-            ungroupItem.style.opacity = '0.4';
+            // ungroupItem.style.opacity = '0.4';
             ungroupItem.style.pointerEvents = 'none';
         }
 
@@ -268,18 +268,18 @@ window.addEventListener('contextmenu', (e) => {
             });
 
             if (!anyCollapsed) {
-                expandSelectedMenu.style.opacity = '0.4';
+                // expandSelectedMenu.style.opacity = '0.4';
                 expandSelectedMenu.style.pointerEvents = 'none';
             } else {
-                expandSelectedMenu.style.opacity = '1';
+                // expandSelectedMenu.style.opacity = '1';
                 expandSelectedMenu.style.pointerEvents = 'auto';
             }
 
             if (!anyExpanded) {
-                collapseSelectedMenu.style.opacity = '0.4';
+                // collapseSelectedMenu.style.opacity = '0.4';
                 collapseSelectedMenu.style.pointerEvents = 'none';
             } else {
-                collapseSelectedMenu.style.opacity = '1';
+                // collapseSelectedMenu.style.opacity = '1';
                 collapseSelectedMenu.style.pointerEvents = 'auto';
             }
         } else {
@@ -312,7 +312,7 @@ window.addEventListener('contextmenu', (e) => {
             summarizeMenu.style.display = 'none';
         } else {
             summarizeMenu.style.display = 'block';
-            summarizeMenu.style.opacity = '1';
+            // summarizeMenu.style.opacity = '1';
             summarizeMenu.style.pointerEvents = 'auto';
         }
 

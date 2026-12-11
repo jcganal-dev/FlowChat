@@ -425,6 +425,7 @@ body.is-panning * {
 .node {
     box-sizing: border-box;
     position: absolute;
+    opacity: 0.67;
     /* width: 360px; */
     background: var(--bg-base);
     border: 1px solid var(--border-base);
@@ -862,6 +863,7 @@ body.shift-pressed.input-focused .node-id {
 }
 
 .active-branch {
+    opacity: 1 !important;
     box-shadow: 0 0 0 2px var(--transparent-strong);
     .handle-in, .handle-out, .add-child-btn {
         border-color: var(--transparent-strong);
@@ -1288,6 +1290,13 @@ body.focus-sidebar-resizing {
     }
 }
 
+.focus-file-tree:empty::before {
+    content: "Loading Files...";
+    animation: blink 1.5s infinite;
+}
+.focus-file-tree:empty {
+    padding: 10px 15px;
+}
 .focus-file-tree {
     flex: 1;
     overflow-y: auto;
@@ -2010,6 +2019,11 @@ details[open]::details-content {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+
+.blinking {
+    animation: blink 1.5s infinite !important;
+}
+
 .streaming .ai-content::after {
     animation: blink 1.5s infinite;
     font-weight: normal;
@@ -2052,7 +2066,7 @@ details[open]::details-content {
     flex-direction: column;
     background-color: var(--bg-input);
     user-select: text;
-    padding: 10px 25px;
+    padding: 10px 15px;
     pointer-events: all;
     border-left: 1px solid var(--border-base);
 }

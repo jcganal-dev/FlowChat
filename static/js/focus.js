@@ -543,28 +543,22 @@ function updateFocusFileSelection() {
  *
  * Bails out while focus mode is closed — the tree is rebuilt on entry, so
  * re-rendering a hidden tree on every background refresh bought nothing.
- * @param {boolean} showLoading - When false (background refreshes), keep the current tree
+ * @param {boolean} showLoading - When false (background refreshes), keep the current tree - removed 
  * visible until new data arrives instead of flashing the loading indicator.
  * @param {Object} [preloadedData] - A listing the caller already fetched, so a refresh
  * covering both trees only costs one round trip.
  */
-async function renderFocusProjectFiles(showLoading = true, preloadedData = null) {
+async function renderFocusProjectFiles(preloadedData = null) {
     const treeContainer = document.getElementById('focus-file-tree');
     if (!treeContainer) return;
+    treeContainer.innerHTML = ""
 
     const focusBg = document.getElementById('focus-bg');
     if (!focusBg || focusBg.style.display === 'none') return;
 
-    if (showLoading) {
-        treeContainer.innerHTML = '<div class="focus-loading-files"><img src="/static/icons/hourglass.svg" class="file-icon"> Loading files...</div>';
-    }
-
     const data = preloadedData || await loadSandboxFileData();
     if (!data) {
-        // On a background refresh, keep the stale tree rather than wiping it with an error
-        if (showLoading) {
-            treeContainer.innerHTML = '<div class="focus-loading-files" style="color:#ef4444;">Failed to load project files</div>';
-        }
+        treeContainer.innerHTML = '<div class="focus-loading-files" style="color:#ef4444;">Failed to load project files</div>';
         return;
     }
 
