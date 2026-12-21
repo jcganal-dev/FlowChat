@@ -665,6 +665,8 @@ async def load_state():
             for i in range(0, len(id_order), BATCH):
                 batch = [json.loads(data_by_id[nid]) for nid in id_order[i:i + BATCH]]
                 yield json.dumps({"nodes": batch}) + "\n"
+            # Final line: the client treats this as the only clean end-of-stream.
+            yield json.dumps({"done": True}) + "\n"
         finally:
             conn.close()
     return StreamingResponse(gen(), media_type="application/x-ndjson")

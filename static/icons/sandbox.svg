@@ -1,14 +1,11 @@
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-
-<!-- Uploaded to: SVG Repo, www.svgrepo.com, Transformed by: SVG Repo Mixer Tools -->
-<svg version="1.0" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200px" height="200px" viewBox="-2.56 -2.56 69.12 69.12" enable-background="new 0 0 64 64" xml:space="preserve" fill="#000000" style="width: 200px; height: 200px; color: rgb(0, 0, 0);">
-
-<g id="SVGRepo_bgCarrier" stroke-width="0"/>
-
-<g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"/>
-
-<g id="SVGRepo_iconCarrier">
-
-<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools --> <g> <path fill="#ffffff" d="M60,0H4C1.789,0,0,1.789,0,4v16c0,2.211,1.789,4,4,4v36c0,2.211,1.789,4,4,4h48c2.211,0,4-1.789,4-4V24 c2.211,0,4-1.789,4-4V4C64,1.789,62.211,0,60,0z M8,8h48v8H8V8z M52,56H12V24h40V56z"/> <path fill="#ffffff" d="M24,40h16c2.211,0,4-1.789,4-4s-1.789-4-4-4H24c-2.211,0-4,1.789-4,4S21.789,40,24,40z"/> </g> </g>
-
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.0" id="Layer_1" width="200px" height="200px" viewBox="-2.56 -2.56 69.12 69.12" enable-background="new 0 0 64 64" xml:space="preserve" stroke="#CCCCCC" style="width: 200px; height: 200px; color: rgb(0, 0, 0);">
+  <g id="SVGRepo_bgCarrier" stroke-width="0"/>
+  <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="SVGRepo_iconCarrier">
+    <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+      <g>
+        <path fill="#CCCCCC" d="M60,0H4C1.789,0,0,1.789,0,4v16c0,2.211,1.789,4,4,4v36c0,2.211,1.789,4,4,4h48c2.211,0,4-1.789,4-4V24 c2.211,0,4-1.789,4-4V4C64,1.789,62.211,0,60,0z M8,8h48v8H8V8z M52,56H12V24h40V56z"/>
+        <path fill="#CCCCCC" d="M24,40h16c2.211,0,4-1.789,4-4s-1.789-4-4-4H24c-2.211,0-4,1.789-4,4S21.789,40,24,40z"/>
+      </g>
+    </g>
+  </svg>

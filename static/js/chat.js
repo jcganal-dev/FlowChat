@@ -100,7 +100,7 @@ async function triggerSummarize(groupId) {
         return;
     }
 
-    if (btn) btn.innerHTML = "<img src='/static/icons/magnifying-glass.svg' class='file-icon' style='margin-bottom: -2px;'> Summarizing...";
+    if (btn) btn.innerHTML = "<span class='blinking'>Summarizing...</span>";
 
     const payload = {
         messages: [

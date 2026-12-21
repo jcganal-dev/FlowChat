@@ -199,39 +199,53 @@ async function loadState() {
     let buffer = "";
     let metaApplied = false;
     let gotAny = false;
+    let streamComplete = false;
     // Yield to the browser between batches so each one actually paints.
     const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
 
-        for (const line of lines) {
-            if (!line.trim()) continue;
-            let msg;
-            try {
-                msg = JSON.parse(line);
-            } catch (e) {
-                console.error("Failed to parse load stream line:", line, e);
-                continue;
-            }
-            if (msg.status === 'empty') return false;
-            if (msg.meta) {
-                resetCanvasState(msg.meta);
-                metaApplied = true;
-            } else if (msg.nodes && metaApplied) {
-                addRestoredNodes(msg.nodes);
-                if (typeof updateCanvas === 'function') updateCanvas();
-                gotAny = true;
-                await nextFrame();
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                let msg;
+                try {
+                    msg = JSON.parse(line);
+                } catch (e) {
+                    console.error("Failed to parse load stream line:", line, e);
+                    continue;
+                }
+                if (msg.status === 'empty') return false;
+                if (msg.meta) {
+                    resetCanvasState(msg.meta);
+                    metaApplied = true;
+                } else if (msg.nodes && metaApplied) {
+                    addRestoredNodes(msg.nodes);
+                    if (typeof updateCanvas === 'function') updateCanvas();
+                    gotAny = true;
+                    await nextFrame();
+                } else if (msg.done) {
+                    streamComplete = true;
+                }
             }
         }
+    } catch (e) {
+        // A reload/navigation can abort this fetch mid-stream (the browser
+        // logs ERR_INCOMPLETE_CHUNKED_ENCODING against it) — that's benign.
+        // Use whatever batches already arrived rather than half-building the
+        // canvas and dying.
+        console.warn("State load interrupted mid-stream, using partial data:", e);
     }
 
     if (!metaApplied || !gotAny) return false;
+    if (!streamComplete) {
+        console.warn("State load stream ended without completion marker — canvas may be incomplete.");
+    }
     finalizeRestore();
     return true;
 }

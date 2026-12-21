@@ -13,7 +13,7 @@
     --border-highlight: #555555;
 
     /* Text Colors */
-    --text-primary: #ffffff;
+    --text-primary: #CCCCCC;
     --text-secondary: #e0e0e0;
     --text-muted: #aaaaaa;
     --text-disabled: #888888;
@@ -1601,7 +1601,8 @@ h6 {
     transition: 0.2s all ease-out;
 }
 .tab-btn:hover {
-    background-color: var(--bg-surface-hover);
+    background-color: rgba(0, 0, 0, 0.3);
+    filter: contrast(0.7) brightness(1.85);
 }
 .tab-icon {
     width: 28px;

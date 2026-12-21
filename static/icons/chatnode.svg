@@ -1,7 +1,7 @@
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
 
 <!-- Uploaded to: SVG Repo, www.svgrepo.com, Transformed by: SVG Repo Mixer Tools -->
-<svg fill="#ffffff" width="200px" height="200px" viewBox="0 0 24 24" id="chat-alt-5" data-name="Line Color" xmlns="http://www.w3.org/2000/svg" class="icon line-color" style="width: 200px; height: 200px; color: rgb(255, 255, 255);" stroke="#ffffff">
+<svg fill="#CCCCCC" width="200px" height="200px" viewBox="0 0 24 24" id="chat-alt-5" data-name="Line Color" xmlns="http://www.w3.org/2000/svg" class="icon line-color" style="width: 200px; height: 200px; color: rgb(255, 255, 255);" stroke="#CCCCCC">
 
 <g id="SVGRepo_bgCarrier" stroke-width="0"/>
 
@@ -11,9 +11,9 @@
 
 <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
 
-<path id="secondary" d="M12,10h.1M7.9,10H8m8,0h.1" style="fill: none; stroke: #ffffff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+<path id="secondary" d="M12,10h.1M7.9,10H8m8,0h.1" style="fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5;"/>
 
-<path id="primary" d="M21,4V16a1,1,0,0,1-1,1H13L8,21V17H4a1,1,0,0,1-1-1V4A1,1,0,0,1,4,3H20A1,1,0,0,1,21,4Z" style="fill: none; stroke: #ffffff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"/>
+<path id="primary" d="M21,4V16a1,1,0,0,1-1,1H13L8,21V17H4a1,1,0,0,1-1-1V4A1,1,0,0,1,4,3H20A1,1,0,0,1,21,4Z" style="fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5;"/>
 
 </g>
 

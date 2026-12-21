@@ -162,7 +162,7 @@ class ScrapeNode extends BaseNode {
         aiSection.style.display = 'block';
 
         const aiContentEl = this.el.querySelector('.ai-content');
-        aiContentEl.innerHTML = "<img src='/static/icons/magnifying-glass.svg' class='file-icon' style='margin-bottom: -2px;'> Scraping...";
+        aiContentEl.innerHTML = "<span class='blinking'>Scraping...</span>";
         this.runBtn.style.display = 'none';
         this.textarea.contentEditable = false;
 

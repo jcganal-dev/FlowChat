@@ -13,7 +13,7 @@ sandboxContextMenu.style.cssText = `
     display: none;
     color: var(--text-secondary, #eee);
 `;
-sandboxContextMenu.innerHTML = `<div class="context-item" id="menu-delete-sandbox-file"><img src="/static/icons/trash.svg" class="file-icon"> Delete File</div>`;
+sandboxContextMenu.innerHTML = `<div class="context-item" id="menu-delete-sandbox-file"><img src="/static/icons/bin.svg" class="file-icon"> Delete File</div>`;
 document.body.appendChild(sandboxContextMenu);
 
 let targetSandboxFile = null;
@@ -386,7 +386,7 @@ function renderSandboxTree(container, data, onSelectionChange) {
 
             const delMenu = document.getElementById('menu-delete-sandbox-file');
             if (delMenu) {
-                delMenu.innerHTML = selectedSandboxFiles.size > 1 ? `<img src="/static/icons/trash.svg" class="file-icon"> Delete ${selectedSandboxFiles.size} Items` : `<img src="/static/icons/trash.svg" class="file-icon"> Delete`;
+                delMenu.innerHTML = selectedSandboxFiles.size > 1 ? `<img src="/static/icons/bin.svg" class="file-icon"> Delete ${selectedSandboxFiles.size} Items` : `<img src="/static/icons/bin.svg" class="file-icon"> Delete`;
             }
 
             const ctxMenu = document.getElementById('sandbox-context-menu') || (typeof sandboxContextMenu !== 'undefined' ? sandboxContextMenu : null);
