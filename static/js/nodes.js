@@ -60,42 +60,42 @@ function getLineagePath(idA, idB) {
 }
 
 /**
- * Checks if a set of nodes all belong to the same lineage (a single ancestry path).
+ * Checks if a set of nodes forms one unbroken parent->child chain: every
+ * node must connect to the rest purely through nodes that are also in the
+ * set. A->B->C in series allows {A,B,C}, {A,B} and {B,C}, but rejects {A,C}
+ * because B sits between them and was not selected. Used to gate canvas
+ * grouping — grouping is for continuously connected nodes of the same branch.
  * @param {Set<string>} nodeIds - The set of node IDs to check.
- * @returns {boolean} True if they form a single lineage path, false otherwise.
+ * @returns {boolean} True if they form one contiguous chain.
  */
 function areNodesInSameLineage(nodeIds) {
     if (nodeIds.size <= 1) return true;
 
-    let deepestNode = null;
-    let maxDepth = -1;
-
     const nodesArray = Array.from(nodeIds).map(id => nodes.find(n => n.id === id)).filter(Boolean);
     if (nodesArray.length !== nodeIds.size) return false;
 
-    nodesArray.forEach(n => {
+    const depthOf = (n) => {
         let depth = 0;
         let curr = n.parentId;
+        const guard = new Set([n.id]);
         while (curr) {
+            if (guard.has(curr)) break;  // corrupt data: parent cycle
+            guard.add(curr);
             depth++;
             const parent = nodes.find(x => x.id === curr);
             curr = parent ? parent.parentId : null;
         }
-        if (depth > maxDepth) {
-            maxDepth = depth;
-            deepestNode = n;
-        }
-    });
+        return depth;
+    };
 
-    let hitCount = 0;
-    let curr = deepestNode ? deepestNode.id : null;
-    while (curr) {
-        if (nodeIds.has(curr)) hitCount++;
-        const n = nodes.find(x => x.id === curr);
-        curr = n ? n.parentId : null;
+    // Deepest first. In a valid chain every node's parent is the node right
+    // below it — if not, an unselected node bridges the two (or the selection
+    // spans sibling branches), so it is not groupable.
+    const chain = [...nodesArray].sort((a, b) => depthOf(b) - depthOf(a));
+    for (let i = 0; i < chain.length - 1; i++) {
+        if (chain[i].parentId !== chain[i + 1].id) return false;
     }
-
-    return hitCount === nodeIds.size;
+    return true;
 }
 
 function createNode(parentId = null, x = 0, y = 0, initialUserText = "", turn = 1, branch = 0, name = "Chat_Node", restoreData = null, type = "chat", inheritedModel = null) {
