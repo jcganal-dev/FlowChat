@@ -83,6 +83,21 @@ async function apiSaveState(state, showToastNotification = false) {
 }
 
 /**
+ * Fetches the persisted application state from the backend as one complete
+ * JSON response. Progressive node rendering happens in loadState().
+ * @returns {Object|null} The response object, or null if loading fails.
+ */
+async function apiLoadState() {
+    try {
+        const response = await fetch('/api/load');
+        return await response.json();
+    } catch (e) {
+        console.error("State load failed:", e);
+        return null;
+    }
+}
+
+/**
  * Fetches the list of free models from OpenRouter via the backend.
  * @returns {Array|null} An array of model objects, or null if it fails.
  */

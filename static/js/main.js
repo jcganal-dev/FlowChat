@@ -177,75 +177,30 @@ function applyState(state) {
 }
 
 /**
- * Fetches the saved state from the backend and applies it to the canvas,
- * streaming: the backend sends NDJSON — meta first, then batches of nodes
- * in parents-first order — and each batch is created and painted as it
- * arrives, so a large canvas fills in progressively instead of freezing
- * and then popping in all at once.
+ * Fetches the saved state (one complete JSON response) and applies it to the
+ * canvas, painting nodes in batches of 25 with a frame between batches, so a
+ * large canvas fills in progressively instead of freezing and popping in all
+ * at once. The payload itself is complete local JSON — no streaming, so the
+ * response can never be truncated mid-flight.
  * @returns {boolean} True if state was successfully loaded, false otherwise.
  */
 async function loadState() {
-    let response;
-    try {
-        response = await fetch('/api/load');
-    } catch (e) {
-        console.error("State load failed:", e);
+    const data = await apiLoadState();
+    if (!data || data.status === 'empty' || !data.state || !data.state.nodes || data.state.nodes.length === 0) {
         return false;
     }
-    if (!response.ok || !response.body) return false;
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder('utf-8');
-    let buffer = "";
-    let metaApplied = false;
-    let gotAny = false;
-    let streamComplete = false;
+    resetCanvasState(data.state);
+    const list = data.state.nodes;
+    const BATCH = 25;
     // Yield to the browser between batches so each one actually paints.
     const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-
-    try {
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop();
-
-            for (const line of lines) {
-                if (!line.trim()) continue;
-                let msg;
-                try {
-                    msg = JSON.parse(line);
-                } catch (e) {
-                    console.error("Failed to parse load stream line:", line, e);
-                    continue;
-                }
-                if (msg.status === 'empty') return false;
-                if (msg.meta) {
-                    resetCanvasState(msg.meta);
-                    metaApplied = true;
-                } else if (msg.nodes && metaApplied) {
-                    addRestoredNodes(msg.nodes);
-                    if (typeof updateCanvas === 'function') updateCanvas();
-                    gotAny = true;
-                    await nextFrame();
-                } else if (msg.done) {
-                    streamComplete = true;
-                }
-            }
-        }
-    } catch (e) {
-        // A reload/navigation can abort this fetch mid-stream (the browser
-        // logs ERR_INCOMPLETE_CHUNKED_ENCODING against it) — that's benign.
-        // Use whatever batches already arrived rather than half-building the
-        // canvas and dying.
-        console.warn("State load interrupted mid-stream, using partial data:", e);
+    for (let i = 0; i < list.length; i += BATCH) {
+        addRestoredNodes(list.slice(i, i + BATCH));
+        if (typeof updateCanvas === 'function') updateCanvas();
+        await nextFrame();
     }
 
-    if (!metaApplied || !gotAny) return false;
-    if (!streamComplete) {
-        console.warn("State load stream ended without completion marker — canvas may be incomplete.");
-    }
     finalizeRestore();
     return true;
 }

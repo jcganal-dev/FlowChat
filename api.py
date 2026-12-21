@@ -184,6 +184,16 @@ app.add_middleware(
 )
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    """no-cache (not no-store): the browser revalidates /static files against
+    the ETag on every load — a 304 when unchanged, but never a stale script.
+    Prevents edited JS silently not taking effect after a reload."""
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 os.makedirs("sandbox", exist_ok=True)
 app.mount("/sandbox", StaticFiles(directory="sandbox"), name="sandbox")
 templates = Jinja2Templates(directory="templates")
@@ -642,31 +652,23 @@ async def save_state(payload: SavePayload):
 
 @app.get("/api/load")
 async def load_state():
-    """Streams the state as NDJSON: line 1 is {meta, schemaVersion}, then
-    batches of {nodes: [...]} in parents-first order. The client renders each
-    batch as it arrives so nodes appear progressively instead of all at once."""
-    def gen():
-        conn = get_conn()
-        try:
-            c = conn.cursor()
-            version_row = c.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
-            meta_row = c.execute("SELECT value FROM app_meta WHERE key = 'canvas_meta'").fetchone()
-            meta = json.loads(meta_row[0]) if meta_row else {}
-            version = json.loads(version_row[0]) if version_row else 0
-            rows = c.execute("SELECT id, parent_id, type, data FROM nodes").fetchall()
-            if not rows:
-                yield json.dumps({"status": "empty"}) + "\n"
-                return
-            yield json.dumps({"meta": meta, "schemaVersion": version}) + "\n"
-
-            id_order = _parents_first_order(rows)
-            data_by_id = {r[0]: r[3] for r in rows}
-            BATCH = 25
-            for i in range(0, len(id_order), BATCH):
-                batch = [json.loads(data_by_id[nid]) for nid in id_order[i:i + BATCH]]
-                yield json.dumps({"nodes": batch}) + "\n"
-            # Final line: the client treats this as the only clean end-of-stream.
-            yield json.dumps({"done": True}) + "\n"
-        finally:
-            conn.close()
-    return StreamingResponse(gen(), media_type="application/x-ndjson")
+    """Returns the full state as one complete JSON response. The DB read
+    happens entirely before the response is built — nothing is held across
+    a chunked stream (a sync generator + sqlite connection inside Starlette's
+    threadpool truncated mid-stream under uvicorn). Progressive node rendering
+    is done client-side from the complete payload."""
+    conn = get_conn()
+    try:
+        c = conn.cursor()
+        version_row = c.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
+        meta_row = c.execute("SELECT value FROM app_meta WHERE key = 'canvas_meta'").fetchone()
+        meta = json.loads(meta_row[0]) if meta_row else {}
+        rows = c.execute("SELECT id, parent_id, type, data FROM nodes").fetchall()
+        if not rows:
+            return {"status": "empty"}
+        id_order = _parents_first_order(rows)
+        data_by_id = {r[0]: r[3] for r in rows}
+        state = {**meta, "nodes": [json.loads(data_by_id[nid]) for nid in id_order]}
+        return {"status": "success", "schemaVersion": json.loads(version_row[0]) if version_row else 0, "state": state}
+    finally:
+        conn.close()
