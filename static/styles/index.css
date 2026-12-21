@@ -1384,7 +1384,7 @@ h6 {
     align-items: center;
     overflow-y: overlay;
     
-    .focus-node.chat-node:hover {
+    .focus-node.chat-node:not(:last-child):hover {
         border-bottom: solid 2px var(--border-base);
         .add-child-btn {
             display: inline;

@@ -1,7 +1,13 @@
+// Fields that only exist while the app is running — stream flags, live
+// controllers, DOM-derived caches. Stripped from saved/snapshotted copies;
+// the live node objects keep them, and restore leaves them absent (falsy).
+const RUNTIME_ONLY_FIELDS = ['abortController', 'isStreaming', 'stoppedByUser', 'lastError', 'cachedWidth', 'cachedHeight'];
+
 /**
  * Reads the current DOM layout, node contents, and camera position into a
  * plain state object. Shared by saves and undo snapshots so the two can
- * never drift.
+ * never drift. Node objects are shallow-copied with runtime-only fields
+ * removed — the live array must never be handed to JSON.stringify.
  */
 function buildState() {
     nodes.forEach(n => {
@@ -15,7 +21,11 @@ function buildState() {
     });
 
     return {
-        nodes: nodes,
+        nodes: nodes.map(n => {
+            const slim = { ...n };
+            for (const k of RUNTIME_ONLY_FIELDS) delete slim[k];
+            return slim;
+        }),
         groups: groups,
         camera: camera,
         activeNodeId: activeNodeId,
@@ -112,23 +122,26 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /**
- * Rebuilds the conversation tree, nodes, and groups on the canvas from a
- * state object. Shared by initial load, undo/redo restores, and checkpoint
- * restores so all of them behave identically.
- * @param {Object} state - A state object as produced by buildState().
+ * Clears the canvas and applies canvas-level state (groups, camera, etc).
+ * @param {Object} meta - The canvas meta object (groups, camera, ...).
  */
-function applyState(state) {
+function resetCanvasState(meta) {
     nodes = [];
-    groups = state.groups || {};
-    camera = state.camera || { x: 0, y: 0, zoom: 1 };
-    activeNodeId = state.activeNodeId || null;
-    forkOffsetCounter = state.forkOffsetCounter || 0;
+    groups = meta.groups || {};
+    camera = meta.camera || { x: 0, y: 0, zoom: 1 };
+    activeNodeId = meta.activeNodeId || null;
+    forkOffsetCounter = meta.forkOffsetCounter || 0;
 
     nodesLayer.querySelectorAll('.node').forEach(el => el.remove());
     let groupsLayer = $('groups-layer');
     if (groupsLayer) groupsLayer.innerHTML = '';
+}
 
-    state.nodes.forEach(savedNode => {
+/**
+ * Creates node objects (and their DOM) from saved node data.
+ */
+function addRestoredNodes(savedNodes) {
+    savedNodes.forEach(savedNode => {
         // Older saves may carry DOM caches that JSON-stringified as `{}` (truthy garbage)
         // — strip them so restored node data never holds fake element references.
         delete savedNode._inputEl;
@@ -138,25 +151,88 @@ function applyState(state) {
             createNode(null, null, null, null, null, null, null, savedNode);
         }
     });
+}
 
-    // Rebuild the child id lists so they match the restored parent links.
+/**
+ * Finalizes a restore: rebuild child id lists from parent links, redraw,
+ * reselect. Called once after all nodes exist.
+ */
+function finalizeRestore() {
     rebuildChildNodeIds();
-
     if (typeof updateCanvas === 'function') updateCanvas();
-
     if (activeNodeId) selectNode(activeNodeId);
 }
 
 /**
- * Fetches the saved state from the backend and applies it to the canvas.
+ * Rebuilds the conversation tree, nodes, and groups on the canvas from a
+ * state object. Shared by undo/redo and checkpoint restores so they behave
+ * identically. (Initial page load uses the streaming loadState() instead so
+ * nodes appear progressively.)
+ * @param {Object} state - A state object as produced by buildState().
+ */
+function applyState(state) {
+    resetCanvasState(state);
+    addRestoredNodes(state.nodes || []);
+    finalizeRestore();
+}
+
+/**
+ * Fetches the saved state from the backend and applies it to the canvas,
+ * streaming: the backend sends NDJSON — meta first, then batches of nodes
+ * in parents-first order — and each batch is created and painted as it
+ * arrives, so a large canvas fills in progressively instead of freezing
+ * and then popping in all at once.
  * @returns {boolean} True if state was successfully loaded, false otherwise.
  */
 async function loadState() {
-    const data = await apiLoadState();
-    if (!data || data.status === 'empty' || !data.state || !data.state.nodes || data.state.nodes.length === 0) {
+    let response;
+    try {
+        response = await fetch('/api/load');
+    } catch (e) {
+        console.error("State load failed:", e);
         return false;
     }
-    applyState(data.state);
+    if (!response.ok || !response.body) return false;
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = "";
+    let metaApplied = false;
+    let gotAny = false;
+    // Yield to the browser between batches so each one actually paints.
+    const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+
+        for (const line of lines) {
+            if (!line.trim()) continue;
+            let msg;
+            try {
+                msg = JSON.parse(line);
+            } catch (e) {
+                console.error("Failed to parse load stream line:", line, e);
+                continue;
+            }
+            if (msg.status === 'empty') return false;
+            if (msg.meta) {
+                resetCanvasState(msg.meta);
+                metaApplied = true;
+            } else if (msg.nodes && metaApplied) {
+                addRestoredNodes(msg.nodes);
+                if (typeof updateCanvas === 'function') updateCanvas();
+                gotAny = true;
+                await nextFrame();
+            }
+        }
+    }
+
+    if (!metaApplied || !gotAny) return false;
+    finalizeRestore();
     return true;
 }
 
@@ -218,21 +294,10 @@ window.addEventListener('contextmenu', (e) => {
 
         const sameLineage = (typeof areNodesInSameLineage === 'function') ? areNodesInSameLineage(selectedNodes) : true;
 
-        if (selectedNodes.size > 1 && !allSameGroup && sameLineage) {
-            // groupItem.style.opacity = '1';
-            groupItem.style.pointerEvents = 'auto';
-        } else {
-            // groupItem.style.opacity = '0.4';
-            groupItem.style.pointerEvents = 'none';
-        }
+        // Unavailable options are hidden outright rather than shown disabled.
+        groupItem.style.display = (selectedNodes.size > 1 && !allSameGroup && sameLineage) ? 'block' : 'none';
 
-        if (nodeData && nodeData.groupId) {
-            // ungroupItem.style.opacity = '1';
-            ungroupItem.style.pointerEvents = 'auto';
-        } else {
-            // ungroupItem.style.opacity = '0.4';
-            ungroupItem.style.pointerEvents = 'none';
-        }
+        ungroupItem.style.display = (nodeData && nodeData.groupId) ? 'block' : 'none';
 
         document.getElementById('menu-add-node').style.display = 'none';
         document.getElementById('menu-add-image').style.display = 'none';
@@ -241,8 +306,6 @@ window.addEventListener('contextmenu', (e) => {
         document.getElementById('menu-open-palette').style.display = 'none';
         document.getElementById('menu-rename').style.display = 'block';
         document.getElementById('menu-rename-node').style.display = 'block';
-        document.getElementById('menu-group').style.display = 'block';
-        document.getElementById('menu-ungroup').style.display = 'block';
         document.getElementById('menu-focus-mode').style.display = 'block';
 
         const summarizeMenu = document.getElementById('menu-summarize');
@@ -267,21 +330,9 @@ window.addEventListener('contextmenu', (e) => {
                 }
             });
 
-            if (!anyCollapsed) {
-                // expandSelectedMenu.style.opacity = '0.4';
-                expandSelectedMenu.style.pointerEvents = 'none';
-            } else {
-                // expandSelectedMenu.style.opacity = '1';
-                expandSelectedMenu.style.pointerEvents = 'auto';
-            }
-
-            if (!anyExpanded) {
-                // collapseSelectedMenu.style.opacity = '0.4';
-                collapseSelectedMenu.style.pointerEvents = 'none';
-            } else {
-                // collapseSelectedMenu.style.opacity = '1';
-                collapseSelectedMenu.style.pointerEvents = 'auto';
-            }
+            // Unavailable toggles are hidden instead of disabled.
+            expandSelectedMenu.style.display = anyCollapsed ? 'block' : 'none';
+            collapseSelectedMenu.style.display = anyExpanded ? 'block' : 'none';
         } else {
             summarizeSelectedMenu.style.display = 'none';
             deleteSelectedMenu.style.display = 'none';
@@ -312,8 +363,6 @@ window.addEventListener('contextmenu', (e) => {
             summarizeMenu.style.display = 'none';
         } else {
             summarizeMenu.style.display = 'block';
-            // summarizeMenu.style.opacity = '1';
-            summarizeMenu.style.pointerEvents = 'auto';
         }
 
         if (summarizeMenu.style.display === 'block') {

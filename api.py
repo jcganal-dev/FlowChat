@@ -45,6 +45,17 @@ async def execute_tool(name: str, args: dict) -> str:
 
 DB_PATH = "flowchat.db"
 
+# Bump when the persisted shape changes; load/save code can branch on it.
+SCHEMA_VERSION = 1
+
+# Per-node fields that only exist while the app is running: controllers,
+# stream flags, error state, and DOM-derived size caches. They are stripped
+# at save time and restored as absent (falsy) — recompute, never replay.
+RUNTIME_ONLY_FIELDS = {
+    "abortController", "isStreaming", "stoppedByUser",
+    "lastError", "cachedWidth", "cachedHeight",
+}
+
 def get_conn():
     """One connection factory for every DB access. WAL lets a /api/load read
     proceed while a /api/save write is in flight, and busy_timeout avoids
@@ -54,16 +65,108 @@ def get_conn():
     conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
+def _write_state(conn, state):
+    """Persist a full state dict into the normalized tables, inside the
+    caller's transaction. One row per node; canvas-level values go to
+    app_meta. Nodes removed since the last save are deleted."""
+    c = conn.cursor()
+    keep_ids = []
+    for i, n in enumerate(state.get("nodes", [])):
+        nid = n.get("id")
+        if not nid:
+            continue
+        keep_ids.append(nid)
+        slim = {k: v for k, v in n.items() if k not in RUNTIME_ONLY_FIELDS}
+        c.execute(
+            "INSERT OR REPLACE INTO nodes (id, parent_id, type, ord, data) VALUES (?, ?, ?, ?, ?)",
+            (nid, n.get("parentId"), n.get("type"), i, json.dumps(slim, ensure_ascii=False)),
+        )
+    if keep_ids:
+        placeholders = ",".join("?" * len(keep_ids))
+        c.execute(f"DELETE FROM nodes WHERE id NOT IN ({placeholders})", keep_ids)
+    else:
+        c.execute("DELETE FROM nodes")
+    meta = {k: state.get(k) for k in ("groups", "camera", "activeNodeId", "forkOffsetCounter")}
+    c.execute(
+        "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('canvas_meta', ?)",
+        (json.dumps(meta, ensure_ascii=False),),
+    )
+
+def _parents_first_order(rows):
+    """Order (id, parent_id, ...) rows so every parent precedes its children —
+    the restore path needs parents to exist before their children."""
+    children = {}
+    for nid, pid, _t, _d in rows:
+        children.setdefault(pid, []).append(nid)
+    ordered, seen = [], set()
+    queue = list(children.get(None, []))
+    while queue:
+        nid = queue.pop(0)
+        if nid in seen:
+            continue
+        seen.add(nid)
+        ordered.append(nid)
+        queue = children.get(nid, []) + queue
+    # Orphans whose parent is missing (corrupt/hand-edited saves): append
+    # anyway so no data is silently dropped.
+    for nid, _pid, _t, _d in rows:
+        if nid not in seen:
+            ordered.append(nid)
+    return ordered
+
 def init_db():
     conn = get_conn()
     c = conn.cursor()
+    # Legacy single-blob table — kept only to hold the pre-migration backup.
     c.execute('''
         CREATE TABLE IF NOT EXISTS saved_states (
             id TEXT PRIMARY KEY,
             data TEXT
         )
     ''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS app_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    ''')
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS nodes (
+            id TEXT PRIMARY KEY,
+            parent_id TEXT,
+            type TEXT,
+            ord INTEGER,
+            data TEXT NOT NULL
+        )
+    ''')
+    c.execute("CREATE INDEX IF NOT EXISTS idx_nodes_parent ON nodes(parent_id)")
     conn.commit()
+
+    # Migration: a pre-normalization database has its whole state as one JSON
+    # blob in saved_states. Convert it once, keep the blob as a rollback
+    # backup, then stamp the schema version.
+    c.execute("SELECT value FROM app_meta WHERE key = 'schema_version'")
+    if not c.fetchone():
+        c.execute("SELECT data FROM saved_states WHERE id = 'default_save'")
+        legacy = c.fetchone()
+        if legacy:
+            try:
+                _write_state(conn, json.loads(legacy[0]))
+                c.execute("UPDATE saved_states SET id = 'legacy_backup_default_save' WHERE id = 'default_save'")
+                conn.commit()
+                print("Migrated legacy save blob to normalized tables (backup kept as legacy_backup_default_save)")
+            except Exception as e:
+                conn.rollback()
+                print(f"Legacy migration failed, leaving blob untouched: {e}")
+        c.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('schema_version', ?)",
+                  (json.dumps(SCHEMA_VERSION),))
+        conn.commit()
+
+    # Reclaim dead pages from the blob era. auto_vacuum only takes effect
+    # after a VACUUM, so both happen here at startup — the db is small, this
+    # costs well under a second.
+    conn.execute("PRAGMA auto_vacuum = FULL")
+    conn.execute("VACUUM")
     conn.close()
 
 init_db()
@@ -530,23 +633,38 @@ class SavePayload(BaseModel):
 @app.post("/api/save")
 async def save_state(payload: SavePayload):
     conn = get_conn()
-    c = conn.cursor()
-    c.execute(
-        "INSERT OR REPLACE INTO saved_states (id, data) VALUES (?, ?)", 
-        ("default_save", json.dumps(payload.state))
-    )
-    conn.commit()
-    conn.close()
+    try:
+        _write_state(conn, payload.state)
+        conn.commit()
+    finally:
+        conn.close()
     return {"status": "success"}
 
 @app.get("/api/load")
 async def load_state():
-    conn = get_conn()
-    c = conn.cursor()
-    c.execute("SELECT data FROM saved_states WHERE id = ?", ("default_save",))
-    row = c.fetchone()
-    conn.close()
-    
-    if row:
-        return {"status": "success", "state": json.loads(row[0])}
-    return {"status": "empty"}
+    """Streams the state as NDJSON: line 1 is {meta, schemaVersion}, then
+    batches of {nodes: [...]} in parents-first order. The client renders each
+    batch as it arrives so nodes appear progressively instead of all at once."""
+    def gen():
+        conn = get_conn()
+        try:
+            c = conn.cursor()
+            version_row = c.execute("SELECT value FROM app_meta WHERE key = 'schema_version'").fetchone()
+            meta_row = c.execute("SELECT value FROM app_meta WHERE key = 'canvas_meta'").fetchone()
+            meta = json.loads(meta_row[0]) if meta_row else {}
+            version = json.loads(version_row[0]) if version_row else 0
+            rows = c.execute("SELECT id, parent_id, type, data FROM nodes").fetchall()
+            if not rows:
+                yield json.dumps({"status": "empty"}) + "\n"
+                return
+            yield json.dumps({"meta": meta, "schemaVersion": version}) + "\n"
+
+            id_order = _parents_first_order(rows)
+            data_by_id = {r[0]: r[3] for r in rows}
+            BATCH = 25
+            for i in range(0, len(id_order), BATCH):
+                batch = [json.loads(data_by_id[nid]) for nid in id_order[i:i + BATCH]]
+                yield json.dumps({"nodes": batch}) + "\n"
+        finally:
+            conn.close()
+    return StreamingResponse(gen(), media_type="application/x-ndjson")

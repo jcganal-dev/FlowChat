@@ -83,21 +83,6 @@ async function apiSaveState(state, showToastNotification = false) {
 }
 
 /**
- * Fetches the persisted application state from the backend.
- * @returns {Object|null} The saved state object, or null if loading fails.
- */
-async function apiLoadState() {
-    try {
-        const response = await fetch('/api/load');
-        const data = await response.json();
-        return data;
-    } catch (e) {
-        console.error("SQLite load failed:", e);
-        return null;
-    }
-}
-
-/**
  * Fetches the list of free models from OpenRouter via the backend.
  * @returns {Array|null} An array of model objects, or null if it fails.
  */
