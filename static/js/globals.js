@@ -522,7 +522,7 @@ function rebuildChildNodeIds() {
 }
 
 /**
- * Shows a toast notification at the top center of the screen.
+ * Shows a text-only toast notification at the bottom left of the screen.
  * @param {string} message - The message to display.
  * @param {string} type - The type of toast: 'success', 'error', 'warning', 'info' (default: 'info').
  * @param {number} duration - How long to show the toast in ms (default: 3000).
