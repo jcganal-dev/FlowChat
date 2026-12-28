@@ -1,55 +1,57 @@
 :root {
     interpolate-size: allow-keywords;
 
+    color-scheme: light dark;
+    
     /* Backgrounds */
-    --bg-base: #1e1e1e;
-    --bg-surface: #181818;
-    --bg-surface-hover: #252525;
-    --bg-input: #121212;
+    --bg-base: light-dark(#DEDEE3,#1e1e1e);
+    --bg-surface: light-dark(#e9e9ed,#181818);
+    --bg-surface-hover: light-dark(#f4f4f6,#252525);
+    --bg-input: light-dark(#fdfdfe,#121212);
 
     /* Borders */
-    --border-base: #333333;
-    --border-strong: #444444;
-    --border-highlight: #555555;
+    --border-base: light-dark(#cfd2d7,#333333);
+    --border-strong: light-dark(#b7bcc3,#444444);
+    --border-highlight: light-dark(#989ea8,#555555);
 
     /* Text Colors */
-    --text-primary: #CCCCCC;
-    --text-secondary: #e0e0e0;
-    --text-muted: #aaaaaa;
-    --text-disabled: #888888;
-    --text-inverse: #111111;
+    --text-primary: light-dark(#35353a,#CCCCCC);
+    --text-secondary: light-dark(#222226,#e0e0e0);
+    --text-muted: light-dark(#6d6d75,#aaaaaa);
+    --text-disabled: light-dark(#9a9aa1,#888888);
+    --text-inverse: light-dark(#ffffff,#111111);
 
     /* Accent Colors */
-    --accent-primary: #89b4fa;
-    --accent-primary-hover: #b4befe;
-    --accent-success: #4CAF50;
-    --accent-success-hover: #34d399;
-    --accent-danger: #ff5555;
-    --accent-info: #38bdf8;
-    --accent-yellow: #f1fa8c;
-    --accent-neutral: #cccecf;
+    --accent-primary: light-dark(#1e66f9,#89b4fa);
+    --accent-primary-hover: light-dark(#7287fd,#b4befe);
+    --accent-success: light-dark(#4CAF50,#4CAF50);
+    --accent-success-hover: light-dark(#188038,#34d399);
+    --accent-danger: light-dark(#e03131,#ff5555);
+    --accent-info: light-dark(#0284c7,#38bdf8);
+    --accent-yellow: light-dark(#b45309,#f1fa8c);
+    --accent-neutral: light-dark(#d4d4da,#cccecf);
 
     /* Shadows & Overlays */
-    --shadow-sm: rgba(0, 0, 0, 0.3);
-    --shadow-md: rgba(0, 0, 0, 0.5);
-    --shadow-lg: rgba(0, 0, 0, 0.8);
-    --shadow-overlay: rgba(0, 0, 0, 0.6);
+    --shadow-sm: light-dark(rgba(0, 0, 0, 0.1),rgba(0, 0, 0, 0.3));
+    --shadow-md: light-dark(rgba(0, 0, 0, 0.15),rgba(0, 0, 0, 0.5));
+    --shadow-lg: light-dark(rgba(0, 0, 0, 0.22),rgba(0, 0, 0, 0.8));
+    --shadow-overlay: light-dark(rgba(0, 0, 0, 0.45),rgba(0, 0, 0, 0.6));
 
     /* Transparent Values */
-    --transparent-lighter: rgba(255, 255, 255, 0.08);
-    --transparent-light: rgba(255, 255, 255, 0.1);
-    --transparent-grid: rgba(255, 255, 255, 0.15);
-    --transparent-hover: rgba(255, 255, 255, 0.2);
-    --transparent-active: rgba(255, 255, 255, 0.3);
-    --transparent-focus: rgba(255, 255, 255, 0.4);
-    --transparent-strong: rgba(255, 255, 255, 0.5);
-    --transparent-red: rgba(255, 0, 0, 0.6);
+    --transparent-lighter: light-dark(rgba(0, 0, 0, 0.04),rgba(255, 255, 255, 0.08));
+    --transparent-light: light-dark(rgba(0, 0, 0, 0.06),rgba(255, 255, 255, 0.1));
+    --transparent-grid: light-dark(rgba(0, 0, 0, 0.12),rgba(255, 255, 255, 0.15));
+    --transparent-hover: light-dark(rgba(0, 0, 0, 0.08),rgba(255, 255, 255, 0.2));
+    --transparent-active: light-dark(rgba(0, 0, 0, 0.12),rgba(255, 255, 255, 0.3));
+    --transparent-focus: light-dark(rgba(0, 0, 0, 0.2),rgba(255, 255, 255, 0.4));
+    --transparent-strong: light-dark(rgba(0, 0, 0, 0.4),rgba(255, 255, 255, 0.5));
+    --transparent-red: light-dark(rgba(224, 49, 49, 0.12),rgba(255, 0, 0, 0.6));
 
     /* Specific Component Values */
-    --selection-glow: rgba(20, 55, 255, 0.7);
-    --dropzone-drag-bg: rgba(52, 211, 153, 0.1);
-    --dropzone-hover-bg: rgba(56, 189, 248, 0.05);
-    --node-active-shadow: rgba(33, 150, 243, 0.3);
+    --selection-glow: light-dark(rgba(30, 102, 249, 0.55),rgba(20, 55, 255, 0.7));
+    --dropzone-drag-bg: light-dark(rgba(52, 211, 153, 0.1),rgba(52, 211, 153, 0.1));
+    --dropzone-hover-bg: light-dark(rgba(56, 189, 248, 0.05),rgba(56, 189, 248, 0.05));
+    --node-active-shadow: light-dark(rgba(33, 150, 243, 0.3),rgba(33, 150, 243, 0.3));
 }
 
 body,
@@ -405,7 +407,10 @@ body.is-panning * {
 .node {
     box-sizing: border-box;
     position: absolute;
+    /* Dimmed nodes over the canvas; light mode needs a higher base opacity
+       or all node text washes out to gray. */
     opacity: 0.67;
+    /* opacity: light-dark(0.92, 0.67); */
     /* width: 360px; */
     background: var(--bg-base);
     border: 1px solid var(--border-base);
@@ -883,7 +888,7 @@ body.shift-pressed.input-focused .node-id {
 
 .summarize-btn {
     background: var(--accent-primary-hover);
-    color: var(--bg-surface-hover);
+    color: var(--text-inverse);
     border: none;
     border-radius: 4px;
     padding: 4px 8px;
@@ -1216,7 +1221,7 @@ div[contentEditable='true'].scrape-node-input,
     left: 0;
     width: 100dvw;
     height: 100dvh;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--shadow-overlay);
     z-index: 10001;
     display: flex;
 }
@@ -1581,8 +1586,7 @@ h6 {
     transition: 0.2s all ease-out;
 }
 .tab-btn:hover {
-    background-color: rgba(0, 0, 0, 0.3);
-    filter: contrast(0.7) brightness(1.85);
+    background-color: var(--transparent-active);
 }
 .tab-icon {
     width: 28px;
@@ -1591,11 +1595,11 @@ h6 {
 #chat-selection {
     display: flex;
     flex-direction: column-reverse;
-    justify-content: flex-end;
     align-items: start;
     margin-top: 5px;
     padding: 0px 10px 10px;
-    height: 100%;
+    height: unset;
+    max-height: 100%;
     overflow: overlay;
 }
 
